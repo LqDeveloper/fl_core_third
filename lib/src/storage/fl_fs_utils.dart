@@ -2,22 +2,25 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// 安全存储工具类 —— 对标 [SPUtils] 的 API 风格
+import 'fl_storage.dart';
+
+/// 安全存储实现（iOS: Keychain / Android: EncryptedSharedPreferences）。
 ///
-/// 封装 [FlutterSecureStorage]（iOS: Keychain / Android: EncryptedSharedPreferences），
-/// 提供类型化的读写方法。
+/// 实现 [FlStorage] 接口，所有值通过 [FlutterSecureStorage] 持久化。
 ///
-/// 使用前必须先调用 [initFS]：
 /// ```dart
-/// await FSUtils.initFS();
+/// await FlFSUtils.instance.init();
+/// await FlFSUtils.instance.setString('token', 'abc');
 /// ```
-class FlFSUtils {
+class FlFSUtils implements FlStorage {
   FlFSUtils._();
 
-  static late final FlutterSecureStorage _secureStorage;
+  static final FlFSUtils instance = FlFSUtils._();
 
-  /// 初始化安全存储实例。使用前必须调用一次。
-  static Future<void> initFS() async {
+  late final FlutterSecureStorage _secureStorage;
+
+  @override
+  Future<void> init() async {
     _secureStorage = const FlutterSecureStorage();
   }
 
@@ -25,81 +28,68 @@ class FlFSUtils {
   //  String
   // ────────────────────────────────────────────────────────────
 
-  /// 写入字符串 [value] 到 [key]。
-  /// 返回 `true` 表示写入成功，`false` 表示 key 为空。
-  static Future<bool> putString(String? key, String? value) async {
-    if (key == null || key.isEmpty) return false;
+  @override
+  Future<bool> setString(String key, String value) async {
     try {
-      await _secureStorage.write(key: key, value: value ?? '');
+      await _secureStorage.write(key: key, value: value);
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  /// 读取 [key] 对应的字符串，不存在时返回 [defValue]。
-  static Future<String> getString(String? key, {String defValue = ''}) async {
-    if (key == null || key.isEmpty) return defValue;
+  @override
+  Future<String> getString(String key, {String defValue = ''}) async {
     try {
-      final result = await _secureStorage.read(key: key);
-      return result ?? defValue;
+      return (await _secureStorage.read(key: key)) ?? defValue;
     } catch (_) {
       return defValue;
     }
   }
 
   // ────────────────────────────────────────────────────────────
-  //  Bool（序列化为 "true" / "false"）
+  //  Bool
   // ────────────────────────────────────────────────────────────
 
-  /// 写入布尔值 [value] 到 [key]。
-  // ignore: avoid_positional_boolean_parameters
-  static Future<bool> putBool(String? key, bool? value) async {
-    if (key == null || key.isEmpty || value == null) return false;
-    return putString(key, value.toString());
+  @override
+  Future<bool> setBool(String key, bool value) async {
+    return setString(key, value.toString());
   }
 
-  /// 读取 [key] 对应的布尔值，不存在时返回 [defValue]。
-  static Future<bool> getBool(String? key, {bool defValue = false}) async {
-    if (key == null || key.isEmpty) return defValue;
+  @override
+  Future<bool> getBool(String key, {bool defValue = false}) async {
     final raw = await getString(key);
     if (raw.isEmpty) return defValue;
     return raw == 'true';
   }
 
   // ────────────────────────────────────────────────────────────
-  //  Int（序列化为十进制字符串）
+  //  Int
   // ────────────────────────────────────────────────────────────
 
-  /// 写入整数 [value] 到 [key]。
-  static Future<bool> putInt(String? key, int? value) async {
-    if (key == null || key.isEmpty || value == null) return false;
-    return putString(key, value.toString());
+  @override
+  Future<bool> setInt(String key, int value) async {
+    return setString(key, value.toString());
   }
 
-  /// 读取 [key] 对应的整数，不存在或解析失败时返回 [defValue]。
-  static Future<int> getInt(String? key, {int defValue = 0}) async {
-    if (key == null || key.isEmpty) return defValue;
+  @override
+  Future<int> getInt(String key, {int defValue = 0}) async {
     final raw = await getString(key);
-    if (raw.isEmpty) return defValue;
     return int.tryParse(raw) ?? defValue;
   }
 
   // ────────────────────────────────────────────────────────────
-  //  Double（序列化为十进制字符串）
+  //  Double
   // ────────────────────────────────────────────────────────────
 
-  /// 写入浮点数 [value] 到 [key]。
-  static Future<bool> putDouble(String? key, double? value) async {
-    if (key == null || key.isEmpty || value == null) return false;
-    return putString(key, value.toString());
+  @override
+  Future<bool> setDouble(String key, double value) async {
+    return setString(key, value.toString());
   }
 
-  /// 读取 [key] 对应的浮点数，不存在或解析失败时返回 [defValue]。
-  static Future<double> getDouble(String? key, {double defValue = 0.0}) async {
-    if (key == null || key.isEmpty) return defValue;
+  @override
+  Future<double> getDouble(String key, {double defValue = 0.0}) async {
     final raw = await getString(key);
-    if (raw.isEmpty) return defValue;
     return double.tryParse(raw) ?? defValue;
   }
 
@@ -107,19 +97,16 @@ class FlFSUtils {
   //  Map（JSON 序列化）
   // ────────────────────────────────────────────────────────────
 
-  /// 将 Map [value] 序列化为 JSON 字符串写入 [key]。
-  static Future<bool> putStringMap(String? key, Map? value) async {
-    if (key == null || key.isEmpty) return false;
-    if (value == null) return putString(key, '');
-    return putString(key, jsonEncode(value));
+  @override
+  Future<bool> setStringMap(String key, Map<String, dynamic> value) async {
+    return setString(key, jsonEncode(value));
   }
 
-  /// 读取 [key] 对应的 JSON Map，不存在或解析失败时返回 [defValue]。
-  static Future<Map<String, dynamic>> getStringMap(
-    String? key, {
+  @override
+  Future<Map<String, dynamic>> getStringMap(
+    String key, {
     Map<String, dynamic> defValue = const {},
   }) async {
-    if (key == null || key.isEmpty) return defValue;
     final raw = await getString(key);
     if (raw.isEmpty) return defValue;
     try {
@@ -135,9 +122,8 @@ class FlFSUtils {
   //  元操作
   // ────────────────────────────────────────────────────────────
 
-  /// 判断 [key] 是否存在。
-  static Future<bool> containsKey(String? key) async {
-    if (key == null || key.isEmpty) return false;
+  @override
+  Future<bool> containsKey(String key) async {
     try {
       return await _secureStorage.containsKey(key: key);
     } catch (_) {
@@ -145,9 +131,8 @@ class FlFSUtils {
     }
   }
 
-  /// 删除 [key] 及其对应的值。
-  static Future<bool> remove(String? key) async {
-    if (key == null || key.isEmpty) return false;
+  @override
+  Future<bool> remove(String key) async {
     try {
       await _secureStorage.delete(key: key);
       return true;
@@ -156,8 +141,8 @@ class FlFSUtils {
     }
   }
 
-  /// 清空所有存储数据。
-  static Future<bool> deleteAll() async {
+  @override
+  Future<bool> clear() async {
     try {
       await _secureStorage.deleteAll();
       return true;
@@ -166,12 +151,22 @@ class FlFSUtils {
     }
   }
 
-  /// 读取所有已存储的键值对。
-  static Future<Map<String, String>> readAll() async {
+  @override
+  Future<Map<String, dynamic>> readAll() async {
     try {
       return await _secureStorage.readAll();
     } catch (_) {
       return const {};
     }
+  }
+
+  @override
+  void forEach(void Function(String key, Object? value) callback) {
+    // FlutterSecureStorage 不支持同步遍历；通过 readAll 后异步回调。
+    readAll().then((map) {
+      for (final entry in map.entries) {
+        callback(entry.key, entry.value);
+      }
+    });
   }
 }

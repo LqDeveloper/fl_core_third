@@ -20,6 +20,7 @@ class FlAppPackageInfo {
   /// 安装来源（仅 Android 可用，iOS 返回空字符串）
   final String installerStore;
 
+  /// 构造 [FlAppPackageInfo] 实例。
   FlAppPackageInfo({
     required this.appName,
     required this.packageName,
@@ -29,6 +30,7 @@ class FlAppPackageInfo {
     required this.installerStore,
   });
 
+  /// 序列化为 JSON Map。
   Map<String, dynamic> toJson() {
     return {
       'appName': appName,
@@ -59,7 +61,7 @@ class FlPackageInfoManager {
 
   static FlAppPackageInfo? _packageInfo;
 
-  static FlAppPackageInfo? get deviceInfo => _packageInfo;
+  static FlAppPackageInfo? get packageInfo => _packageInfo;
 
   /// 获取缓存的包信息，未缓存时自动拉取。
   static Future<FlAppPackageInfo> getPackageInfo() async {

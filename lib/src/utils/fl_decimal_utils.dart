@@ -35,7 +35,8 @@ class FlDecimalUtils {
 
   /// 尝试解析 `double` 为 [Decimal]，失败返回 `null`。
   static Decimal? tryParseDouble(double? number) {
-    return Decimal.tryParse(number?.toString() ?? '');
+    if (number == null) return null;
+    return Decimal.tryParse(number.toString());
   }
 
   // ────────────────────────────────────────────
@@ -65,7 +66,7 @@ class FlDecimalUtils {
   static bool lessThan(String? a, String? b) => parse(a) < parse(b);
 
   /// `[a] > [b]`。
-  static bool greatThan(String? a, String? b) => parse(a) > parse(b);
+  static bool greaterThan(String? a, String? b) => parse(a) > parse(b);
 
   // ────────────────────────────────────────────
   //  四则运算

@@ -3,9 +3,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'package:android_id/android_id.dart';
+import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
-import 'fl_fs_utils.dart';
+import '../storage/fl_fs_utils.dart';
 
 /// 设备唯一标识符管理类
 ///
@@ -16,9 +17,9 @@ import 'fl_fs_utils.dart';
 /// | Android | 使用 Android ID（Android 8.0+ 按签名密钥作用域分配，重装不变）        |
 /// | iOS     | 首次启动生成 UUID → 写入 **Keychain**；后续读取 Keychain 中的同一 UUID |
 ///
-/// 使用前需确保 [FlFSUtils.initFS] 已被调用：
+/// 使用前需确保 [FlFSUtils.instance.init] 已被调用：
 /// ```dart
-/// await FlFSUtils.initFS();
+/// await FlFSUtils.instance.init();
 /// final deviceId = await FlDeviceIdManager.getDeviceId();
 /// ```
 @internal
@@ -45,13 +46,13 @@ class FlDeviceIdManager {
 
   /// iOS 专用：从 Keychain 读取已有 ID，不存在则生成并持久化
   static Future<String> _getOrCreateIOSDeviceId() async {
-    final existing = await FlFSUtils.getString(_kDeviceIdKey);
+    final existing = await FlFSUtils.instance.getString(_kDeviceIdKey);
     if (existing.isNotEmpty) {
       return existing;
     }
 
     final newId = const Uuid().v4();
-    await FlFSUtils.putString(_kDeviceIdKey, newId);
+    await FlFSUtils.instance.setString(_kDeviceIdKey, newId);
     return newId;
   }
 }

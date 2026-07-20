@@ -3,21 +3,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fl_core_third/src/utils/fl_num_format_utils.dart';
 
 void main() {
-  group('formatWithSeparate', () {
+  group('formatWithSeparator', () {
     test('正常千分位格式化', () {
-      expect(FlNumFormatUtils.formatWithSeparate('1234567.89'), '1,234,567.89');
+      expect(FlNumFormatUtils.formatWithSeparator('1234567.89'), '1,234,567.89');
     });
 
     test('decimalDigits = 0 时四舍五入', () {
       expect(
-        FlNumFormatUtils.formatWithSeparate('1234567.89', decimalDigits: 0),
+        FlNumFormatUtils.formatWithSeparator('1234567.89', decimalDigits: 0),
         '1,234,568',
       );
     });
 
     test('floor 舍入模式', () {
       expect(
-        FlNumFormatUtils.formatWithSeparate(
+        FlNumFormatUtils.formatWithSeparator(
           '1234567.8999',
           roundingMode: FlRoundingMode.floor,
         ),
@@ -27,7 +27,7 @@ void main() {
 
     test('truncate 截断模式', () {
       expect(
-        FlNumFormatUtils.formatWithSeparate(
+        FlNumFormatUtils.formatWithSeparator(
           '1234567.1256',
           roundingMode: FlRoundingMode.truncate,
         ),
@@ -37,7 +37,7 @@ void main() {
 
     test('ceil 舍入模式', () {
       expect(
-        FlNumFormatUtils.formatWithSeparate(
+        FlNumFormatUtils.formatWithSeparator(
           '1234567.8911',
           roundingMode: FlRoundingMode.ceil,
         ),
@@ -46,18 +46,18 @@ void main() {
     });
 
     test('空字符串返回 defVal', () {
-      expect(FlNumFormatUtils.formatWithSeparate(''), '0.00');
-      expect(FlNumFormatUtils.formatWithSeparate(null), '0.00');
+      expect(FlNumFormatUtils.formatWithSeparator(''), '0.00');
+      expect(FlNumFormatUtils.formatWithSeparator(null), '0.00');
     });
 
     test('无效输入返回 defVal', () {
-      expect(FlNumFormatUtils.formatWithSeparate('abc'), '0.00');
-      expect(FlNumFormatUtils.formatWithSeparate('abc', defVal: 'N/A'), 'N/A');
+      expect(FlNumFormatUtils.formatWithSeparator('abc'), '0.00');
+      expect(FlNumFormatUtils.formatWithSeparator('abc', defVal: 'N/A'), 'N/A');
     });
 
     test('负数千分位', () {
       expect(
-        FlNumFormatUtils.formatWithSeparate('-1234567.89'),
+        FlNumFormatUtils.formatWithSeparator('-1234567.89'),
         '-1,234,567.89',
       );
     });
@@ -510,19 +510,19 @@ void main() {
       );
     });
 
-    // ── formatWithSeparate 舍入场景 ──
+    // ── formatWithSeparator 舍入场景 ──
 
-    test('formatWithSeparate: round 对比 truncate', () {
-      expect(FlNumFormatUtils.formatWithSeparate('9999.9999'), '10,000.00');
+    test('formatWithSeparator: round 对比 truncate', () {
+      expect(FlNumFormatUtils.formatWithSeparator('9999.9999'), '10,000.00');
       expect(
-        FlNumFormatUtils.formatWithSeparate(
+        FlNumFormatUtils.formatWithSeparator(
           '9999.9999',
           roundingMode: FlRoundingMode.floor,
         ),
         '9,999.99',
       );
       expect(
-        FlNumFormatUtils.formatWithSeparate(
+        FlNumFormatUtils.formatWithSeparator(
           '9999.9999',
           roundingMode: FlRoundingMode.truncate,
         ),
@@ -530,16 +530,16 @@ void main() {
       );
     });
 
-    test('formatWithSeparate: ceil 进位', () {
+    test('formatWithSeparator: ceil 进位', () {
       expect(
-        FlNumFormatUtils.formatWithSeparate(
+        FlNumFormatUtils.formatWithSeparator(
           '9999.0001',
           roundingMode: FlRoundingMode.ceil,
         ),
         '9,999.01',
       );
       expect(
-        FlNumFormatUtils.formatWithSeparate(
+        FlNumFormatUtils.formatWithSeparator(
           '9999.0001',
           roundingMode: FlRoundingMode.floor,
         ),
@@ -688,19 +688,19 @@ void main() {
 
     // ── 统一验证：多方法同值同模式结果一致性 ──
 
-    test('round 模式：format 与 formatWithSeparate 小数部分一致', () {
+    test('round 模式：format 与 formatWithSeparator 小数部分一致', () {
       final a = FlNumFormatUtils.format('1234.5678');
-      final b = FlNumFormatUtils.formatWithSeparate('1234.5678');
+      final b = FlNumFormatUtils.formatWithSeparator('1234.5678');
       expect(a, '1234.57');
       expect(b, '1,234.57');
     });
 
-    test('floor 模式：format 与 formatWithSeparate 小数部分一致', () {
+    test('floor 模式：format 与 formatWithSeparator 小数部分一致', () {
       final a = FlNumFormatUtils.format(
         '1234.5678',
         roundingMode: FlRoundingMode.floor,
       );
-      final b = FlNumFormatUtils.formatWithSeparate(
+      final b = FlNumFormatUtils.formatWithSeparator(
         '1234.5678',
         roundingMode: FlRoundingMode.floor,
       );

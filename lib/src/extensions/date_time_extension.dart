@@ -6,15 +6,12 @@ import '../../fl_core_third.dart';
 ///
 /// ```dart
 /// final now = DateTime.now();
-/// now.formatDate(format: 'yyyy-MM-dd'); // "2025-01-01"
-/// now.quarter;                           // 1
-/// now.daysInMonth;                       // 31
+/// now.formatDate(format: 'yyyy-MM-dd');            // "2025-01-01"
+/// now.quarter;                                      // 1
+/// now.daysInMonth;                                  // 31
 /// ```
 extension DateTimeExtension on DateTime {
   /// 按 [format] 模式格式化日期时间。
-  ///
-  /// 支持的占位符：`yyyy` / `MM` / `dd` / `HH` / `mm` / `ss` 等。
-  /// 格式化失败时返回 `null`。
   ///
   /// ```dart
   /// final dt = DateTime(2025, 1, 15, 14, 30, 0);
@@ -41,42 +38,20 @@ extension DateTimeExtension on DateTime {
   int get dayOfWeek => weekday;
 
   /// 日期所在月份的天数（28–31）。
-  ///
-  /// ```dart
-  /// DateTime(2024, 2, 15).daysInMonth; // 29（闰年）
-  /// DateTime(2023, 2, 15).daysInMonth; // 28
-  /// DateTime(2025, 1, 1).daysInMonth;  // 31
-  /// ```
   int get daysInMonth => DateTime(year, month + 1, 0).day;
 
   /// 日期是一年中的第几天（1–366）。
-  ///
-  /// ```dart
-  /// DateTime(2024, 12, 31).dayOfYear; // 366（闰年）
-  /// DateTime(2025, 1, 1).dayOfYear;   // 1
-  /// ```
   int get dayOfYear => difference(DateTime(year)).inDays + 1;
 
   /// 日期是一年中的第几周（ISO 8601，1–53）。
   ///
-  /// ```dart
-  /// DateTime(2025, 1, 1).weekOfYear; // 1
-  /// ```
+  /// 注意：[DateTime] 本身已携带时区信息，若为 UTC 时间则返回 UTC 周的编号。
   int get weekOfYear => FlDateTimeUtils.weekOfYear(toIso8601String());
 
   /// 当天开始时间（00:00:00.000）。
-  ///
-  /// ```dart
-  /// final dt = DateTime(2025, 1, 15, 14, 30);
-  /// dt.startOfDay; // 2025-01-15 00:00:00.000
-  /// ```
   DateTime get startOfDay => DateTime(year, month, day);
 
   /// 当天结束时间（23:59:59.999）。
-  ///
-  /// ```dart
-  /// dt.endOfDay; // 2025-01-15 23:59:59.999
-  /// ```
   DateTime get endOfDay => DateTime(year, month, day, 23, 59, 59, 999);
 
   /// 当月第一天。

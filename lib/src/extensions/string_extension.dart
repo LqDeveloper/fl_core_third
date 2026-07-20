@@ -5,6 +5,9 @@ import '../utils/fl_date_time_utils.dart';
 import '../utils/fl_decimal_utils.dart';
 import '../utils/fl_num_format_utils.dart';
 
+/// 字符串加密扩展方法。
+///
+/// 提供 MD5、SHA-1/256/512 哈希、HMAC 签名、Base64 编解码、十六进制转换等操作。
 extension CryptoStringExtension on String {
   /// MD5 哈希，返回 32 位小写十六进制字符串。
   String get md5 => FlCryptoUtils.md5(this);
@@ -49,7 +52,7 @@ extension NumFormatExtension on String {
     String defVal = '0.00',
     FlRoundingMode roundingMode = FlRoundingMode.round,
   }) {
-    return FlNumFormatUtils.formatWithSeparate(
+    return FlNumFormatUtils.formatWithSeparator(
       this,
       decimalDigits: decimalDigits,
       defVal: defVal,
@@ -185,7 +188,7 @@ extension DecimalExtension on String {
   bool get isZero => FlDecimalUtils.isZero(this);
 
   /// 与 [other] 比较：`[this] > [other]`。
-  bool greatThan(String other) => FlDecimalUtils.greatThan(this, other);
+  bool greaterThan(String other) => FlDecimalUtils.greaterThan(this, other);
 
   /// 与 [other] 比较：`[this] < [other]`。
   bool lessThan(String other) => FlDecimalUtils.lessThan(this, other);
@@ -271,13 +274,13 @@ extension DateTimeStringExtension on String {
   /// ```dart
   /// '2023-12-25'.formatDate(format: 'yyyy/MM/dd'); // "2023/12/25"
   /// ```
-  String? formatDate({required String format}) {
-    return FlDateTimeUtils.formatDateStr(this, format: format);
+  String? formatDate({required String format, bool isUtc = false}) {
+    return FlDateTimeUtils.formatDateStr(this, format: format, isUtc: isUtc);
   }
 
   /// 使用 Jiffy 原生模式格式化。
-  String? formatJiffy({required String format}) {
-    return FlDateTimeUtils.format(this, format: format);
+  String? formatJiffy({required String format, bool isUtc = false}) {
+    return FlDateTimeUtils.format(this, format: format, isUtc: isUtc);
   }
 
   /// 毫秒时间戳。解析失败返回 0。

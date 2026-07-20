@@ -2,16 +2,20 @@ import 'package:decimal/decimal.dart';
 import 'package:intl/intl.dart';
 
 enum FlRoundingMode {
-  /// 1. 截断 (直接去掉小数部分，正数向下取，负数向上取。例如: 1.11 -> 1.1, 1.15 -> 1.1)
+  /// 截断（向零舍入）：正数向下取，负数向上取。
+  /// 例如: `1.15` → `1.1`, `-1.15` → `-1.1`
   truncate,
 
-  /// 2. 四舍五入 (往数轴正方向靠拢。例如: 1.16，保留一位小数，是1.2)
+  /// 四舍五入（向正无穷方向）。
+  /// 例如: `1.16` → `1.2`（保留一位小数）
   round,
 
-  /// 3. 向上取整 (往数轴正方向靠拢。例如: 1.11，保留一位小数，是1.2)
+  /// 向上取整（向正无穷方向）。
+  /// 例如: `1.11` → `1.2`（保留一位小数）
   ceil,
 
-  /// 4. 向下取整 (往数轴负方向靠拢。例如: 1.11，保留一位小数，是1.1)
+  /// 向下取整（向负无穷方向）。
+  /// 例如: `1.11` → `1.1`（保留一位小数）
   floor,
 }
 
@@ -28,20 +32,19 @@ enum FlRoundingMode {
 class FlNumFormatUtils {
   FlNumFormatUtils._();
 
-  /// 解析字符串为 [num]。空值或格式异常返回 `null`。
-  static num? _getNumVal(String? numStr) {
+  /// 解析字符串为 [Decimal]。空值或格式异常返回 `null`。
+  static Decimal? _getDecimal(String? numStr) {
     if (numStr == null || numStr.isEmpty) return null;
-    return num.tryParse(numStr);
+    return Decimal.tryParse(numStr);
   }
 
-  /// 根据 [decimalDigits] 构建 [NumberFormat] 小数位模式（不含千分位），
-  /// 如 `decimalDigits=2` → `"0.00"`。
+  /// 根据 [decimalDigits] 构建 [NumberFormat] 小数位模式（不含千分位）。
   static NumberFormat _buildPattern(int decimalDigits) {
     if (decimalDigits <= 0) return NumberFormat('0');
     return NumberFormat('0.${'0' * decimalDigits}');
   }
 
-  /// 构建千分位模式，如 `decimalDigits=2` → `"#,###.00"`。
+  /// 构建千分位模式。
   static NumberFormat _buildSeparatePattern(int decimalDigits) {
     if (decimalDigits <= 0) return NumberFormat('#,###');
     return NumberFormat('#,###.${'0' * decimalDigits}');
@@ -66,6 +69,7 @@ class FlNumFormatUtils {
       case FlRoundingMode.ceil:
         return value.ceil(scale: scale);
       case FlRoundingMode.truncate:
+        // Decimal 没有直接 truncate，组合 floor/ceil 实现向零舍入
         return value < Decimal.zero
             ? value.ceil(scale: scale)
             : value.floor(scale: scale);
@@ -75,19 +79,18 @@ class FlNumFormatUtils {
   /// 千位分隔符格式化。
   ///
   /// ```dart
-  /// FlNumFormatUtils.formatWithSeparate('1234567.89');                 // "1,234,567.89"
+  /// FlNumFormatUtils.formatWithSeparate('1234567.89');                   // "1,234,567.89"
   /// FlNumFormatUtils.formatWithSeparate('1234567.8999', decimalDigits: 0); // "1,234,568"
   /// ```
-  static String formatWithSeparate(
+  static String formatWithSeparator(
     String? numStr, {
     int decimalDigits = 2,
     String defVal = '0.00',
     FlRoundingMode roundingMode = FlRoundingMode.round,
   }) {
-    final numVal = _getNumVal(numStr);
-    if (numVal == null) return defVal;
+    final decimal = _getDecimal(numStr);
+    if (decimal == null) return defVal;
     try {
-      final decimal = Decimal.tryParse(numVal.toString()) ?? Decimal.zero;
       final rounded = _applyRounding(decimal, decimalDigits, roundingMode);
       return _buildSeparatePattern(decimalDigits).format(rounded.toDouble());
     } catch (_) {
@@ -98,7 +101,7 @@ class FlNumFormatUtils {
   /// 普通格式化（无千分位）。
   ///
   /// ```dart
-  /// FlNumFormatUtils.format('1234567.8999');                     // "1234567.90"
+  /// FlNumFormatUtils.format('1234567.8999');                         // "1234567.90"
   /// FlNumFormatUtils.format('1234567.8999', roundingMode: FlRoundingMode.floor); // "1234567.89"
   /// ```
   static String format(
@@ -107,10 +110,9 @@ class FlNumFormatUtils {
     String defVal = '0.00',
     FlRoundingMode roundingMode = FlRoundingMode.round,
   }) {
-    final numVal = _getNumVal(numStr);
-    if (numVal == null) return defVal;
+    final decimal = _getDecimal(numStr);
+    if (decimal == null) return defVal;
     try {
-      final decimal = Decimal.tryParse(numVal.toString()) ?? Decimal.zero;
       final rounded = _applyRounding(decimal, decimalDigits, roundingMode);
       return _buildPattern(decimalDigits).format(rounded.toDouble());
     } catch (_) {
@@ -118,7 +120,7 @@ class FlNumFormatUtils {
     }
   }
 
-  /// 截断格式化（不四舍五入，等价于 `format` 的 `FlRoundingMode.truncate`）。
+  /// 截断格式化（等价于 `format` 的 `FlRoundingMode.truncate`）。
   static String formatTruncated(
     String? numStr, {
     int decimalDigits = 2,
@@ -139,9 +141,8 @@ class FlNumFormatUtils {
   /// 百分比格式化。[numStr] 为小数形式（如 `0.1234` → `"12.34%"`）。
   ///
   /// ```dart
-  /// FlNumFormatUtils.formatPercent('0.1234');        // "12.34%"
+  /// FlNumFormatUtils.formatPercent('0.1234');          // "12.34%"
   /// FlNumFormatUtils.formatPercent('0.1234', decimalDigits: 0); // "12%"
-  /// FlNumFormatUtils.formatPercent('0.12345', roundingMode: FlRoundingMode.floor); // "12.34%"
   /// ```
   static String formatPercent(
     String? numStr, {
@@ -149,14 +150,11 @@ class FlNumFormatUtils {
     String defVal = '0.00%',
     FlRoundingMode roundingMode = FlRoundingMode.round,
   }) {
-    final numVal = _getNumVal(numStr);
-    if (numVal == null) return defVal;
+    final decimal = _getDecimal(numStr);
+    if (decimal == null) return defVal;
     try {
-      // 先转为百分比值（*100），再按指定模式舍入
-      final decimal =
-          (Decimal.tryParse(numVal.toString()) ?? Decimal.zero) *
-          Decimal.fromInt(100);
-      final rounded = _applyRounding(decimal, decimalDigits, roundingMode);
+      final scaled = decimal * Decimal.fromInt(100);
+      final rounded = _applyRounding(scaled, decimalDigits, roundingMode);
       return '${_buildPattern(decimalDigits).format(rounded.toDouble())}%';
     } catch (_) {
       return defVal;
@@ -165,21 +163,21 @@ class FlNumFormatUtils {
 
   /// 紧凑数字：`1234567` → `"1.2M"`。
   static String formatCompactNumber(String? numStr, {String defVal = "0.00"}) {
-    final numVal = _getNumVal(numStr);
+    final numVal = _getDecimal(numStr);
     if (numVal == null) return defVal;
     try {
-      return NumberFormat.compact().format(numVal);
+      return NumberFormat.compact().format(numVal.toDouble());
     } catch (_) {
       return defVal;
     }
   }
 
-  /// 科学计数法：`1234567` → `"1.234567E6"`。
+  /// 科学计数法：`1234567` → `"1E6"`。
   static String formatScientific(String? numStr, {String defVal = "0.00"}) {
-    final numVal = _getNumVal(numStr);
+    final numVal = _getDecimal(numStr);
     if (numVal == null) return defVal;
     try {
-      return NumberFormat.scientificPattern().format(numVal);
+      return NumberFormat.scientificPattern().format(numVal.toDouble());
     } catch (_) {
       return defVal;
     }
@@ -194,7 +192,6 @@ class FlNumFormatUtils {
   /// ```dart
   /// FlNumFormatUtils.formatCurrency('1234567.89', symbol: '\$');   // "\$1,234,567.89"
   /// FlNumFormatUtils.formatCurrency('1234567.89', symbol: '¥', decimalDigits: 0); // "¥1,234,568"
-  /// FlNumFormatUtils.formatCurrency('1234.567', symbol: '\$', roundingMode: FlRoundingMode.floor); // "\$1,234.56"
   /// ```
   static String formatCurrency(
     String? numStr, {
@@ -204,10 +201,9 @@ class FlNumFormatUtils {
     int decimalDigits = 2,
     FlRoundingMode roundingMode = FlRoundingMode.round,
   }) {
-    final numVal = _getNumVal(numStr);
-    if (numVal == null) return "$symbol$defVal";
+    final decimal = _getDecimal(numStr);
+    if (decimal == null) return "$symbol$defVal";
     try {
-      final decimal = Decimal.tryParse(numVal.toString()) ?? Decimal.zero;
       final rounded = _applyRounding(decimal, decimalDigits, roundingMode);
       return NumberFormat.currency(
         locale: locale,
@@ -226,13 +222,13 @@ class FlNumFormatUtils {
     String defVal = "0.00",
     String? locale,
   }) {
-    final numVal = _getNumVal(numStr);
+    final numVal = _getDecimal(numStr);
     if (numVal == null) return "$symbol$defVal";
     try {
       return NumberFormat.compactCurrency(
         locale: locale,
         symbol: symbol,
-      ).format(numVal);
+      ).format(numVal.toDouble());
     } catch (_) {
       return "$symbol$defVal";
     }
@@ -244,22 +240,22 @@ class FlNumFormatUtils {
 
   /// 保留 [maxCount] 位有效小数位。
   ///
-  /// 去除前导零和末尾无效零，适合显示极小值（如 `0.00001234567`）。
+  /// 自动去除前导零和末尾无效零，适合显示极小值（如 `0.00001234567`）。
   ///
   /// ```dart
-  /// FlNumFormatUtils.formatValidNumbers('0.00001234567');        // "0.00001234"
+  /// FlNumFormatUtils.formatValidNumbers('0.00001234567');          // "0.00001234"
   /// FlNumFormatUtils.formatValidNumbers('0.00001234567', maxCount: 2); // "0.000012"
-  /// FlNumFormatUtils.formatValidNumbers('0.12340000');           // "0.1234"
-  /// FlNumFormatUtils.formatValidNumbers('0.00000000');           // "0"
+  /// FlNumFormatUtils.formatValidNumbers('0.12340000');             // "0.1234"
+  /// FlNumFormatUtils.formatValidNumbers('0.00000000');             // "0"
   /// ```
   static String formatValidNumbers(
     String? value, {
     int maxCount = 4,
     String defValue = "0.00",
   }) {
-    if (value == null || value.isEmpty) return defValue;
-    final decimal = Decimal.tryParse(value) ?? Decimal.zero;
-    if (decimal == Decimal.zero) return decimal.toString();
+    final decimal = _getDecimal(value);
+    if (decimal == null) return defValue;
+    if (decimal == Decimal.zero) return '0';
 
     final str = decimal.toString();
     final dotIndex = str.indexOf('.');
@@ -276,8 +272,7 @@ class FlNumFormatUtils {
         break;
       }
     }
-    // 全零 → 返回整数部分
-    if (firstNonZero == -1) return intPart;
+    if (firstNonZero == -1) return intPart; // 小数全零
 
     // 截取到 maxCount 位有效数字
     final end = firstNonZero + maxCount;
@@ -289,12 +284,9 @@ class FlNumFormatUtils {
     return _removeTrailingZeros('$intPart.$trimmedFrac');
   }
 
-  /// 移除小数末尾的无效零。
-  ///
-  /// `"1.2300"` → `"1.23"`, `"1.0000"` → `"1"`。
+  /// 移除小数末尾的无效零。`"1.2300"` → `"1.23"`, `"1.0000"` → `"1"`。
   static String _removeTrailingZeros(String number) {
     if (!number.contains('.')) return number;
-    // 先去掉末尾零，如果小数点后全为零则去掉小数点
     var result = number;
     while (result.endsWith('0')) {
       result = result.substring(0, result.length - 1);

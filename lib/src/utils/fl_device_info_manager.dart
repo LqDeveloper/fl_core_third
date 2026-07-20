@@ -108,8 +108,9 @@ class FlDeviceInfoManager {
     return _deviceInfo!;
   }
 
+  /// 初始化设备信息（仅赋值缓存，不返回值）。
   static Future<void> initInfo() async {
-    _deviceInfo ??= await _getUniversalInfo();
+    await getDeviceInfo();
   }
 
   /// 核心方法：获取双端交集并对齐后的通用设备信息

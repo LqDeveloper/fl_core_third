@@ -272,8 +272,10 @@ class FlAuthResult {
 
   const FlAuthResult._({required this.isSuccess, this.message, this.errorType});
 
+  /// 构造认证成功结果。
   factory FlAuthResult.success() => const FlAuthResult._(isSuccess: true);
 
+  /// 构造认证失败结果，需提供 [message] 和 [errorType]。
   factory FlAuthResult.failure({
     required String message,
     required FlAuthErrorType errorType,

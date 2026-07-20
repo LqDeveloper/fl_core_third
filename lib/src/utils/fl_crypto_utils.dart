@@ -23,43 +23,36 @@ class FlCryptoUtils {
   // ────────────────────────────────────────────
 
   /// MD5 哈希，返回 32 位小写十六进制字符串。
-  ///
   /// [input] 为空时返回空字符串。
-  static String md5(String? input) {
-    if (input == null || input.isEmpty) return '';
-    return _toHex(convertHash(input, FlCryptoAlgorithm.md5));
-  }
+  static String md5(String? input) =>
+      _hashToString(input, FlCryptoAlgorithm.md5);
 
   /// SHA-1 哈希，返回 40 位小写十六进制字符串。
-  static String sha1(String? input) {
-    if (input == null || input.isEmpty) return '';
-    return _toHex(convertHash(input, FlCryptoAlgorithm.sha1));
-  }
+  static String sha1(String? input) =>
+      _hashToString(input, FlCryptoAlgorithm.sha1);
 
   /// SHA-256 哈希，返回 64 位小写十六进制字符串。
-  static String sha256(String? input) {
-    if (input == null || input.isEmpty) return '';
-    return _toHex(convertHash(input, FlCryptoAlgorithm.sha256));
-  }
+  static String sha256(String? input) =>
+      _hashToString(input, FlCryptoAlgorithm.sha256);
 
   /// SHA-512 哈希，返回 128 位小写十六进制字符串。
-  static String sha512(String? input) {
+  static String sha512(String? input) =>
+      _hashToString(input, FlCryptoAlgorithm.sha512);
+
+  /// 对 [input] 执行指定 [algorithm] 哈希，返回十六进制字符串。
+  /// [input] 为空时返回空字符串。
+  static String _hashToString(String? input, FlCryptoAlgorithm algorithm) {
     if (input == null || input.isEmpty) return '';
-    return _toHex(convertHash(input, FlCryptoAlgorithm.sha512));
+    return hexEncode(
+      _hashInstance(algorithm).convert(utf8.encode(input)).bytes,
+    );
   }
 
   /// 使用指定 [algorithm] 对 [input] 进行哈希，返回 [Digest]。
-  ///
   /// [input] 为空时返回空 Digest。
   static crypto.Digest convertHash(String? input, FlCryptoAlgorithm algorithm) {
     if (input == null || input.isEmpty) return crypto.Digest([]);
-    final bytes = utf8.encode(input);
-    return _hash(bytes, algorithm);
-  }
-
-  /// 对字节数组 [bytes] 执行指定 [algorithm] 哈希。
-  static crypto.Digest _hash(List<int> bytes, FlCryptoAlgorithm algorithm) {
-    return _getHashInstance(algorithm).convert(bytes);
+    return _hashInstance(algorithm).convert(utf8.encode(input));
   }
 
   // ────────────────────────────────────────────
@@ -82,27 +75,21 @@ class FlCryptoUtils {
     if (key == null || key.isEmpty || message == null || message.isEmpty) {
       return '';
     }
-    final keyBytes = utf8.encode(key);
-    final msgBytes = utf8.encode(message);
-    final hashInstance = _getHashInstance(algorithm);
-    final hmacObj = crypto.Hmac(hashInstance, keyBytes);
-    final digest = hmacObj.convert(msgBytes);
-    return _toHex(digest);
+    final hmacObj = crypto.Hmac(
+      _hashInstance(algorithm),
+      utf8.encode(key),
+    );
+    return hexEncode(hmacObj.convert(utf8.encode(message)).bytes);
   }
 
   /// 根据 [algorithm] 返回对应的顶级 [Hash] 实例。
-  static crypto.Hash _getHashInstance(FlCryptoAlgorithm algorithm) {
+  static crypto.Hash _hashInstance(FlCryptoAlgorithm algorithm) {
     return switch (algorithm) {
       FlCryptoAlgorithm.md5 => crypto.md5,
       FlCryptoAlgorithm.sha1 => crypto.sha1,
       FlCryptoAlgorithm.sha256 => crypto.sha256,
       FlCryptoAlgorithm.sha512 => crypto.sha512,
     };
-  }
-
-  /// 将 [Digest] 转为小写十六进制字符串。
-  static String _toHex(crypto.Digest digest) {
-    return digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
   // ────────────────────────────────────────────
@@ -144,8 +131,6 @@ class FlCryptoUtils {
   }
 
   /// Base64 解码，返回原始字符串。
-  ///
-  /// 解码失败或输入为空时返回空字符串。
   static String base64Decode(String? input) {
     if (input == null || input.isEmpty) return '';
     try {
